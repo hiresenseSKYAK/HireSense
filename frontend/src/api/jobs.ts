@@ -28,6 +28,7 @@ export type JobsPage = {
   page: number
   pageSize: number
   cities: string[]
+  sources: string[]
   matchSummary: MatchSummary | null
 }
 
@@ -44,6 +45,7 @@ export type JobListParams = {
   types?: string[]
   dates?: string[]
   skills?: string[]
+  sources?: string[]
   signal?: AbortSignal
 }
 
@@ -67,6 +69,7 @@ export async function fetchJobs(params: JobListParams = {}): Promise<JobsPage> {
   appendAll(search, 'type', params.types)
   appendAll(search, 'date', params.dates)
   appendAll(search, 'skill', params.skills)
+  appendAll(search, 'source', params.sources)
 
   let body: Record<string, unknown>
   try {
@@ -86,6 +89,7 @@ export async function fetchJobs(params: JobListParams = {}): Promise<JobsPage> {
     page: Number(body.page) || 1,
     pageSize: Number(body.page_size) || JOB_PAGE_SIZE,
     cities: Array.isArray(body.cities) ? body.cities : [],
+    sources: Array.isArray(body.sources) ? body.sources : [],
     matchSummary: (body.match_summary as MatchSummary | null | undefined) ?? null,
   }
 }

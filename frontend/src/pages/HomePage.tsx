@@ -111,6 +111,7 @@ export default function HomePage() {
   const [total, setTotal] = useState(0)
   const [pageSize, setPageSize] = useState(JOB_PAGE_SIZE)
   const [cities, setCities] = useState<string[]>([])
+  const [sources, setSources] = useState<string[]>([])
   const [insights, setInsights] = useState<MarketInsightsResponse | null>(null)
   const [isJobsLoading, setIsJobsLoading] = useState(true)
   const [insightsLoading, setInsightsLoading] = useState(true)
@@ -262,6 +263,7 @@ export default function HomePage() {
           salaries: selected(filters, 'salary'),
           types: selected(filters, 'type'),
           dates: selected(filters, 'date'),
+          sources: selected(filters, 'source'),
           // Skills are always sent with a resume so cards show match scores in every sort.
           skills: resumeSkillsRef.current,
           signal: controller.signal,
@@ -271,6 +273,7 @@ export default function HomePage() {
         setTotal(result.total)
         setPageSize(result.pageSize)
         setCities(result.cities)
+        setSources(result.sources)
         try { localStorage.setItem(visitKey, new Date().toISOString()) } catch { /* Optional visit marker. */ }
         if (result.page !== page) setPage(result.page)
       } catch (err) {
@@ -357,6 +360,7 @@ export default function HomePage() {
           onChange={setFilters}
           resultCount={total}
           cityOptions={cities}
+          sourceOptions={sources}
         />
       </div>
 

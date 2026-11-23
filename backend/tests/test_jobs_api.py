@@ -44,6 +44,7 @@ class JobsApiTests(unittest.TestCase):
                     "page": 1,
                     "page_size": 20,
                     "cities": [],
+                    "sources": [],
                     "match_summary": None,
                 },
             )

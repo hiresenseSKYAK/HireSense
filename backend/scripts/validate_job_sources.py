@@ -5,10 +5,25 @@ from __future__ import annotations
 import argparse
 import time
 
-from crawler.parsers.handshake import parse_job_handshake
+from crawler.parsers.handshake import parse_job_handshake, reset_seen_jobs
 from crawler.parsers.linkedin import parse_job_linkedin
-from crawler.sources import DEFAULT_SOURCE_LIMITS, PER_SEARCH_ACCEPT_LIMIT, source_urls
+from crawler.sources import (
+    DEFAULT_SOURCE_LIMITS, HANDSHAKE_URLS, PER_SEARCH_ACCEPT_LIMIT, handshake_search_urls, source_specs,
+)
 from database.job_identity import build_job_identity
+
+
+def report_handshake_drift() -> None:
+    """Compare the live sitemap's in-scope pages with the built-in fallback list."""
+    live = set(handshake_search_urls(discover=True))
+    snapshot = set(HANDSHAKE_URLS)
+    if live == snapshot:
+        print(f"[validate] handshake fallback list matches the sitemap ({len(live)} pages)", flush=True)
+        return
+    for url in sorted(snapshot - live):
+        print(f"[validate] handshake page gone from sitemap (remove from HANDSHAKE_URLS): {url}", flush=True)
+    for url in sorted(live - snapshot):
+        print(f"[validate] new in-scope handshake page (add to HANDSHAKE_URLS): {url}", flush=True)
 
 
 def validate(source: str, limit: int) -> dict:
@@ -16,7 +31,11 @@ def validate(source: str, limit: int) -> dict:
     unique_jobs: list[dict] = []
     seen: set[str] = set()
     result = {"discovered": 0, "accepted": 0, "rejected": 0, "duplicates": 0, "source_errors": 0}
-    urls = source_urls(source)
+    if source in {"all", "handshake"}:
+        report_handshake_drift()
+    reset_seen_jobs()
+    urls = [(spec.provider, spec.url) for spec in source_specs(source, discover=True)
+            if spec.provider in {"linkedin", "handshake"}]
     for index, (source_name, url) in enumerate(urls, start=1):
         if len(unique_jobs) >= limit:
             break
@@ -34,6 +53,8 @@ def validate(source: str, limit: int) -> dict:
         result["accepted"] += len(jobs)
         result["rejected"] += stats.get("skipped", 0)
         result["source_errors"] += stats.get("errors", 0)
+        if stats.get("error_code"):
+            print(f"[validate] source error_code={stats['error_code']}", flush=True)
         for job in jobs:
             identity = build_job_identity(job)
             keys = set()

@@ -33,6 +33,11 @@ export const FILTER_DEFINITIONS = [
     label: 'Date posted',
     options: [...DATE_FILTER_OPTIONS],
   },
+  {
+    id: 'source',
+    label: 'Source',
+    options: [] as string[],
+  },
 ]
 
 export type FilterState = Record<string, Set<string>>
@@ -42,6 +47,7 @@ interface Props {
   onChange: (filters: FilterState) => void
   resultCount: number
   cityOptions?: string[]
+  sourceOptions?: string[]
 }
 
 export function buildEmptyFilters(): FilterState {
@@ -53,11 +59,14 @@ export default function FilterBar({
   onChange,
   resultCount,
   cityOptions = [],
+  sourceOptions = [],
 }: Props) {
   const [openId, setOpenId] = useState<string | null>(null)
   const barRef = useRef<HTMLDivElement>(null)
+  // City and source options come from the live catalog.
+  const liveOptions: Record<string, string[]> = { city: cityOptions, source: sourceOptions }
   const definitions = FILTER_DEFINITIONS.map((filter) =>
-    filter.id === 'city' ? { ...filter, options: cityOptions } : filter
+    filter.id in liveOptions ? { ...filter, options: liveOptions[filter.id] } : filter
   )
 
   useEffect(() => {

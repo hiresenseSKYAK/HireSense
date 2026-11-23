@@ -132,6 +132,7 @@ def get_jobs(
     job_type: Annotated[list[str] | None, Query(alias="type")] = None,
     date: Annotated[list[str] | None, Query()] = None,
     skill: Annotated[list[str] | None, Query()] = None,
+    source: Annotated[list[str] | None, Query()] = None,
     sort: str = "recently-discovered",
     geo: Annotated[str, Query(pattern="^(dfw|remote|texas|nationwide)$")] = "dfw",
 ):
@@ -150,6 +151,7 @@ def get_jobs(
         job_types=_query_values(job_type),
         dates=_query_values(date),
         skills=_query_values(skill),
+        sources=_query_values(source),
         sort=sort,
     )
 

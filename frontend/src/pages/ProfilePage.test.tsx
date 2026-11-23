@@ -19,6 +19,7 @@ vi.mock('../api/jobs', () => ({
     page: 1,
     pageSize: 1,
     cities: [],
+    sources: [],
     matchSummary: { strong: 12, average: 61, highest: 84, scored: 40 },
   })),
 }))

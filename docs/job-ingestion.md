@@ -11,7 +11,7 @@ application URLs, interview routes and saved-job links are retained.
 | Source | Refresh | Status |
 | --- | --- | --- |
 | Greenhouse, Lever, Ashby | every 15 minutes | enabled, company boards in `backend/crawler/ats_registry.json` |
-| LinkedIn and Handshake public discovery | every 6 hours | enabled; conservative existing cadence pending source-permission review |
+| LinkedIn and Handshake public discovery | every 6 hours | enabled; conservative existing cadence pending source-permission review. Handshake pages come from its sitemap (see below) |
 | Adzuna official US API | hourly | disabled unless both Adzuna secrets are present |
 | USAJOBS official search API | hourly | disabled unless both USAJOBS secrets are present |
 | Link verification and 30-day age expiry | daily at 04:17 UTC | enabled |
@@ -28,6 +28,52 @@ separate `linkedin` and `handshake` crawls every 6 hours, `adzuna` and
 --apply` daily. Working directory is `backend`; install
 `requirements-crawler.txt`. Disable Adzuna/USAJOBS tasks until their keys and
 terms are approved. Do not attach this to the Render web request process.
+
+### Handshake
+
+Handshake has no public jobs API. The crawler reads its logged-out search
+pages: `internships/<geo>/<role>/` (internships), `find-jobs/<geo>/<role>/`
+(full-time and other jobs), `*/role/<role>/` (nationwide) and
+`find-jobs/e/<employer>/`. Each page is a fixed snapshot of 15 job cards (50
+on employer pages). There is no pagination: `?page=` is ignored, and "see all"
+needs a Handshake login. Coverage comes from crawling every relevant page.
+
+- **Which pages:** a live crawl reads `https://joinhandshake.com/sitemap.xml`
+  and keeps pages matching the allowlists in `crawler/sources.py`:
+  - `HANDSHAKE_GEOS`: Dallas, Fort Worth, remote, plus nationwide `role` pages
+  - `HANDSHAKE_CORE_ROLE_SLUGS`: technology roles
+  - `HANDSHAKE_ADJACENT_ROLE_SLUGS`: technology-adjacent categories such as
+    mechanical engineering, architecture, marketing and consulting
+  - `HANDSHAKE_EMPLOYER_SLUGS`: `"*"`, meaning every employer page
+
+  This came to 152 pages on 2026-11-22. Handshake has no public keyword search:
+  any category the sitemap does not list (for example `web-design` or
+  `frontend`) returns 404. Titles such as front end, back end and web design
+  are found inside the listed categories and accepted by
+  `services/job_relevance.py`.
+- **Order:** every run crawls the core pages first (DFW and remote technology
+  roles, and the all-jobs pages for each location). The remaining pages rotate:
+  each of the day's 4 runs starts at a different quarter of them, so a run that
+  hits its time budget still leaves no page uncrawled for a whole day.
+- **Fallback list:** if the sitemap cannot be read, the built-in
+  `HANDSHAKE_URLS` list is used. `python -m scripts.validate_job_sources
+  --source handshake` reports drift between the two.
+- **Cards are screened before job pages are fetched:** senior or clearly
+  unrelated titles, locations outside DFW with no remote option, and
+  postings already handled this run are skipped. On all-jobs pages (a city's
+  root page, employer pages) the title itself must show a technology signal.
+- **Job page:** the posting's schema.org `JobPosting` supplies the
+  description, employment type, pay and application deadline (`validThrough`).
+  Postings whose deadline has passed are skipped. Non-internship roles must be
+  full-time or contract; part-time-only student jobs are skipped.
+- **Apply link:** an application/careers link in the description, then the
+  employer's careers site, then the Handshake posting.
+- **Failures are errors, not empty successes.** Each search records an
+  `error_code` in `job_source_health`: `search_page_missing`,
+  `structure_changed` (cards or `JobPosting` data missing), `blocked`
+  (403/5xx/challenge page), `rate_limited`, `network_error`. Three refused
+  postings in a row end a search. A rate limit or block also ends Handshake for
+  the rest of that run and starts the one-hour cooldown.
 
 ## Credentials and onboarding
 
@@ -78,6 +124,15 @@ database. 429s trigger a one-hour provider cooldown.
 ## Salaries
 
 Each job stores one yearly figure: the midpoint of the posted range, converted to a yearly amount when the pay is hourly, daily, weekly, or monthly. ATS boards and Handshake provide structured pay data; LinkedIn and Handshake descriptions are read with `_extract_salary_from_description` and `_normalize_salary_to_annual` in `crawler/parsers/linkedin.py`.
+
+Handshake internships store the pay for the internship's own length instead (`services/job_pay.py`):
+
+- A stated length ("10-week program", "3-month internship") is used as written.
+- A summer internship with no stated length counts as 12 weeks.
+- Any other internship counts as a full year.
+- Hours per week come from the posting; otherwise 20 for part-time-only postings and 40 for others.
+
+So a summer internship at $25/hour stores $12,000, not $52,000. LinkedIn and ATS internships still store a yearly figure.
 
 Safeguards against inflated salaries:
 

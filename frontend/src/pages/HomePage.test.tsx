@@ -28,6 +28,7 @@ function pageOf(items: Job[], extra: { total?: number; page?: number } = {}) {
     page: extra.page ?? 1,
     pageSize: 20,
     cities: ['Dallas', 'Plano'],
+    sources: ['Direct employer listing', 'Handshake'],
     matchSummary: null,
   }
 }
@@ -100,6 +101,17 @@ describe('Home job discovery', () => {
     setValue(select, 'company')
     await settle()
     expect(document.querySelector('article')?.textContent).toContain('Alpha')
+  })
+
+  it('filters by job source using the options the feed reports', async () => {
+    await renderPage()
+    const sourceButton = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('Source'))!
+    act(() => sourceButton.click())
+    const handshake = Array.from(document.querySelectorAll('label')).find((label) => label.textContent?.includes('Handshake'))!
+    expect(document.body.textContent).toContain('Direct employer listing')
+    act(() => handshake.querySelector('input')?.click())
+    await settle()
+    expect(vi.mocked(fetchJobs).mock.lastCall?.[0]?.sources).toEqual(['Handshake'])
   })
 
   it('requests the next page instead of rendering the whole feed', async () => {

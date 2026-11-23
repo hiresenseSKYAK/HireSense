@@ -37,7 +37,7 @@ export default function JobCard({ job, showMatch = false }: Props) {
   const discoveryText = formatDiscoveryAge(job.firstSeenAt)
   const salaryText = formatSalary(job.salary ?? job.salaryRange)
   const logoUrl = /^https?:\/\//i.test(resolvedLogo) && !logoFailed ? resolvedLogo : ''
-  const sourceLabel = job.source ? job.source.charAt(0).toUpperCase() + job.source.slice(1) : null
+  const sourceLabel = job.sourceLabel ?? (job.source ? job.source.charAt(0).toUpperCase() + job.source.slice(1) : null)
   const hasMatchSignal = Boolean(
     showMatch
     && job.matchDetails

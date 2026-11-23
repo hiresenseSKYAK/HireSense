@@ -9,7 +9,7 @@ import requests
 
 from crawler.parsers.ats import _plain_text, _iso_date, _iso_timestamp, _finish_job, _pick_location
 from crawler.parsers.ats import parse_direct_ats
-from crawler.parsers.handshake import parse_job_handshake
+from crawler.parsers.handshake import parse_job_handshake, reset_seen_jobs
 from crawler.parsers.linkedin import parse_job_linkedin
 from crawler.sources import SourceSpec
 
@@ -139,6 +139,11 @@ def _official_jobs(spec: SourceSpec, *, max_jobs: int, timeout: int) -> FetchRes
     return FetchResult(jobs[:max_jobs], discovered=len(raw_jobs), skipped=len(raw_jobs) - len(jobs))
 
 
+def reset_run_state() -> None:
+    """Start a crawl run fresh (parsers that remember postings across search pages)."""
+    reset_seen_jobs()
+
+
 def fetch(spec: SourceSpec, *, max_jobs: int, time_limit_sec: int) -> FetchResult:
     """Fetch one source; caller isolates failures and persists safe health metadata."""
     if spec.provider in {"adzuna", "usajobs"}:
@@ -153,7 +158,8 @@ def fetch(spec: SourceSpec, *, max_jobs: int, time_limit_sec: int) -> FetchResul
                                 max_jobs=max_jobs, time_limit_sec=time_limit_sec, stats=stats)
     else:
         raise ProviderError("unsupported_provider")
+    rate_limited = bool(stats.get("rate_limited"))
     return FetchResult(jobs, stats.get("discovered", len(jobs)), stats.get("skipped", 0),
-                       stats.get("errors", 0), bool(stats.get("rate_limited")),
-                       "rate_limited" if stats.get("rate_limited") else None,
+                       stats.get("errors", 0), rate_limited,
+                       "rate_limited" if rate_limited else stats.get("error_code"),
                        complete=bool(stats.get("complete")))

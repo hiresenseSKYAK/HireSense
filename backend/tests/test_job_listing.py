@@ -55,6 +55,26 @@ class JobListingTests(unittest.TestCase):
         second = assemble_job_page(catalog, q="data", page=2, page_size=1, sort="recently-discovered")
         self.assertEqual(second["items"][0]["id"], 2)
 
+    def test_filters_by_source_label_and_lists_available_sources(self):
+        catalog = [
+            job(id=1, source="greenhouse"),
+            job(id=2, source="lever"),
+            job(id=3, source="handshake"),
+            job(id=4, source="linkedin"),
+            job(id=5, source=None),
+        ]
+
+        page = assemble_job_page(catalog)
+        self.assertEqual(page["sources"], ["Direct employer listing", "LinkedIn", "Handshake"])
+        self.assertEqual({item["id"]: item["sourceLabel"] for item in page["items"]},
+                         {1: "Direct employer listing", 2: "Direct employer listing", 3: "Handshake",
+                          4: "LinkedIn", 5: None})
+
+        direct = assemble_job_page(catalog, sources=["Direct employer listing"])
+        self.assertEqual(sorted(item["id"] for item in direct["items"]), [1, 2])
+        mixed = assemble_job_page(catalog, sources=["handshake", "LinkedIn"])
+        self.assertEqual(sorted(item["id"] for item in mixed["items"]), [3, 4])
+
     def test_best_match_ranks_before_the_page_is_cut(self):
         catalog = [
             job(id=1, tags=["Java"], title="Java Intern"),

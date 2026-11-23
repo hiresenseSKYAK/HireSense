@@ -44,7 +44,7 @@ class JobRelevanceTests(unittest.TestCase):
 
     def test_unusual_title_can_use_strong_description_evidence(self):
         decision = assess_job_relevance(
-            "Technology Rotation Intern",
+            "Rotational Program Intern",
             "Build Python APIs and use Git source control for software delivery.",
         )
         self.assertTrue(decision.relevant)

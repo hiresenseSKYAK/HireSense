@@ -56,7 +56,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '11 */6 * * *'
         id: handshake
         continue-on-error: true
-        run: python -m crawler.crawl --source handshake --limit 100 --skip-cleanup
+        run: python -m crawler.crawl --source handshake --limit 200 --skip-cleanup
       - name: Adzuna official API
         if: (github.event_name == 'workflow_dispatch' || github.event.schedule == '7 * * * *') && env.ADZUNA_APP_ID != '' && env.ADZUNA_APP_KEY != ''
         id: adzuna

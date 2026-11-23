@@ -10,6 +10,8 @@ export interface Job {
   datePosted?: string | null
   firstSeenAt?: string | null
   source?: string | null
+  // Display name for source, e.g. "LinkedIn" or "USAJOBS" (list responses only).
+  sourceLabel?: string | null
   directEmployerListing?: boolean
   lastVerifiedAt?: string | null
   badge: string | null

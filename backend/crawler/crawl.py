@@ -62,15 +62,22 @@ def collect_jobs(
     jobs: list[dict] = []
     seen: set[str] = set()
     totals = {"discovered": 0, "accepted": 0, "rejected": 0, "duplicates": 0, "source_errors": 0}
-    specs = source_specs(source)
+    providers.reset_run_state()
+    specs = source_specs(source, discover=True)
     source_time_limit = time_limit_sec or DEFAULT_SOURCE_TIME_LIMITS_SEC[source]
     deadline = time.monotonic() + source_time_limit
+
+    # Scraped sites share one host across all their search pages: once one page is
+    # rate limited or blocked, the rest of this run leaves that provider alone.
+    stopped_providers: set[str] = set()
 
     for index, spec in enumerate(specs, start=1):
         source_name, url = spec.provider, spec.url
         if len(jobs) >= limit:
             break
-        if persist_health and source_name in {"adzuna", "usajobs", "greenhouse", "lever", "ashby"}:
+        if source_name in stopped_providers:
+            continue
+        if persist_health and source_name in {"adzuna", "usajobs", "greenhouse", "lever", "ashby", "handshake"}:
             try:
                 if is_rate_limited(spec):
                     print(f"[crawl] {source_name} cooling down after rate limit", flush=True)
@@ -129,6 +136,11 @@ def collect_jobs(
                             complete_snapshot=complete_snapshot)
             except Exception:
                 totals["source_errors"] += 1
+
+        if source_name == "handshake" and (result.rate_limited or result.error_code == "blocked"):
+            stopped_providers.add(source_name)
+            print(f"[crawl] {source_name} {result.error_code or 'rate_limited'}; "
+                  "skipping its remaining searches this run", flush=True)
 
         totals["discovered"] += result.discovered
         totals["accepted"] += len(found)

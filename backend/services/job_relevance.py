@@ -36,7 +36,49 @@ TITLE_SIGNALS = {
     "network engineering": r"\bnetwork engineer(?:ing)?\b",
     "technical systems": r"\bsystems engineer(?:ing)?\b",
     "technical solutions": r"\bsolutions engineer(?:ing)?\b",
+    # Technology-adjacent roles: design, data analysis, product, IT operations,
+    # hardware, and technical communication.
+    "UX/UI design": r"\b(UX|UI|user experience|user interface|interaction design(?:er)?|product design(?:er)?|usability)\b",
+    "digital design": (
+        r"\b(graphic design(?:er)?|graphic artist|visual design(?:er)?|digital design(?:er)?|"
+        r"web design(?:er)?|motion (?:design(?:er)?|graphics)|multimedia|animat(?:or|ion)|"
+        r"3D (?:artist|modeler|modeling|design(?:er)?)|game (?:design(?:er)?|developer|artist)|"
+        r"digital (?:media|content|production|artist)|video (?:edit(?:or|ing)|production|producer)|"
+        r"content design(?:er)?|creative technolog(?:ist|y)|AR/VR|virtual reality|augmented reality)\b"
+    ),
+    "web platforms": r"\b(webmaster|web (?:content|producer|specialist|administrator)|WordPress|Shopify|e-?commerce (?:analyst|specialist|developer|coordinator))\b",
+    "CAD/BIM": r"\b(CAD (?:designer|drafter|technician|specialist|engineer)|BIM|Revit|drafter|SolidWorks|digital twin)\b",
+    "computational science": r"\b(bioinformatics|computational|scientific (?:programmer|computing)|research software|quantitative (?:analyst|developer|researcher))\b",
+    "telecommunications": r"\b(telecom(?:munications)?|RF engineer(?:ing)?|wireless engineer(?:ing)?|5G)\b",
+    "IT governance": r"\b(IT (?:audit|auditor|compliance|risk|governance)|GRC|technology risk|(?:cyber|information|IT|network|cloud|application) security|security (?:analyst|compliance|operations center)|SOC analyst)\b",
+    "data analytics": (
+        r"\b(data analy(?:st|sis|tics)|business intelligence|BI (?:analyst|developer|engineer)|"
+        r"analytics engineer|reporting analyst|data visualization|data specialist|data annotat(?:or|ion))\b"
+    ),
+    "product/program management": r"\b(product management|product owner|technical program|product (?:intern|analyst|associate))\b",
+    "IT operations": (
+        r"\b(help ?desk|service desk|desktop support|technical support|tech support|"
+        r"systems? administrat(?:or|ion)|sysadmin|network administrat(?:or|ion)|IT (?:operations|technician|associate|assistant|analyst))\b"
+    ),
+    "systems analysis": r"\b(systems analyst|business systems|ERP|salesforce|servicenow|SAP)\b",
+    "computer/hardware engineering": (
+        r"\b(computer engineer(?:ing)?|hardware engineer(?:ing)?|robotics|mechatronics|"
+        r"automation engineer(?:ing)?|controls engineer(?:ing)?|semiconductor|chip design|FPGA|VLSI)\b"
+    ),
+    "technical writing": r"\b(technical writ(?:er|ing)|documentation specialist)\b",
+    "GIS": r"\b(GIS|geospatial)\b",
+    # Not healthcare/lab "technology" programs (pharmacy, surgical, radiologic, ...).
+    "technology program": (
+        r"(?<!pharmacy )(?<!surgical )(?<!radiologic )(?<!radiology )(?<!medical )(?<!laboratory )"
+        r"(?<!veterinary )(?<!food )(?<!nuclear medicine )\b(?:technology|tech) "
+        r"(?:intern(?:ship)?|analyst|associate|consultant|program|rotation|specialist)\b"
+    ),
 }
+
+# Technology-adjacent title signals that outweigh the department a role sits in:
+# "Marketing Graphic Designer" or "Marketing Data Analyst" is design/data work.
+DEPARTMENT_OVERRIDE_SIGNALS = {"UX/UI design", "digital design", "data analytics", "web platforms"}
+OVERRIDABLE_NEGATIVE_SIGNALS = {"marketing", "photography"}
 
 DESCRIPTION_SIGNALS = {
     "software engineering": r"\bsoftware (?:engineer|engineering|developer|development)\b",
@@ -53,6 +95,10 @@ DESCRIPTION_SIGNALS = {
     "coding languages": r"\b(Python|JavaScript|TypeScript|Java|C\+\+|C#|\.NET|React|Node\.js)\b",
     "software delivery": r"\b(source control|Git|CI/CD|API development|API services|microservices|software lifecycle)\b",
     "database development": r"\b(database development|SQL development)\b",
+    "design tools": r"\b(Figma|Adobe (?:Creative (?:Suite|Cloud)|Photoshop|Illustrator|InDesign|After Effects|XD)|Photoshop|Illustrator|InDesign|After Effects|Blender|Sketch app)\b",
+    "UX practice": r"\b(user experience|UX research|wireframes?|prototyping|design systems?|usability testing)\b",
+    "analytics tools": r"\b(Tableau|Power BI|Looker|data visualization|SQL queries)\b",
+    "IT support": r"\b(help ?desk|Active Directory|ticketing system|troubleshoot(?:ing)? (?:hardware|software|network))\b",
 }
 
 HARD_NEGATIVE_TITLE_SIGNALS = {
@@ -98,7 +144,9 @@ def assess_job_relevance(title: object, description: object = "") -> RelevanceDe
 
     hard_negative_matches = _matches(HARD_NEGATIVE_TITLE_SIGNALS, title_text)
     if hard_negative_matches:
-        return RelevanceDecision(False, f"unrelated title signal: {hard_negative_matches[0]}")
+        override = DEPARTMENT_OVERRIDE_SIGNALS & set(_matches(TITLE_SIGNALS, title_text))
+        if not override or not set(hard_negative_matches) <= OVERRIDABLE_NEGATIVE_SIGNALS:
+            return RelevanceDecision(False, f"unrelated title signal: {hard_negative_matches[0]}")
 
     if _SALES_ENGINEERING.search(title_text) and not _SOFTWARE_IN_TITLE.search(title_text):
         return RelevanceDecision(False, "primarily sales engineering title")

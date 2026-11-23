@@ -43,6 +43,33 @@ DATE_WINDOWS_DAYS = {
 
 SKIP_CITIES = {"unknown", "unknown location", "n/a", "na", "none"}
 
+# Source filter labels. Employer applicant-tracking boards share one label, the
+# same "Direct employer listing" badge the job cards show.
+DIRECT_EMPLOYER_LABEL = "Direct employer listing"
+SOURCE_LABELS = {
+    "greenhouse": DIRECT_EMPLOYER_LABEL,
+    "lever": DIRECT_EMPLOYER_LABEL,
+    "ashby": DIRECT_EMPLOYER_LABEL,
+    "linkedin": "LinkedIn",
+    "handshake": "Handshake",
+    "usajobs": "USAJOBS",
+    "adzuna": "Adzuna",
+}
+SOURCE_LABEL_ORDER = (DIRECT_EMPLOYER_LABEL, "LinkedIn", "Handshake", "USAJOBS", "Adzuna")
+
+
+def source_label(source) -> str | None:
+    key = str(source or "").strip().casefold()
+    if not key:
+        return None
+    return SOURCE_LABELS.get(key) or key.title()
+
+
+def unique_sources(jobs: list[dict]) -> list[str]:
+    labels = {label for label in (source_label(job.get("source")) for job in jobs) if label}
+    known = [label for label in SOURCE_LABEL_ORDER if label in labels]
+    return known + sorted(labels - set(known), key=str.casefold)
+
 
 def assemble_job_page(
     jobs: list[dict],
@@ -57,6 +84,7 @@ def assemble_job_page(
     job_types: list[str] | None = None,
     dates: list[str] | None = None,
     skills: list[str] | None = None,
+    sources: list[str] | None = None,
     sort: str = "recently-discovered",
     now: datetime | None = None,
 ) -> dict:
@@ -77,6 +105,7 @@ def assemble_job_page(
         and _matches_choice(job.get("hybrid"), styles)
         and _matches_choice(job.get("experienceLevel"), experience)
         and _matches_choice(job.get("type"), job_types)
+        and _matches_choice(source_label(job.get("source")), sources)
         and _matches_salary(job, salaries)
         and _matches_date(job, dates, moment)
     ]
@@ -96,6 +125,7 @@ def assemble_job_page(
         "page": page,
         "page_size": page_size,
         "cities": unique_cities(catalog),
+        "sources": unique_sources(catalog),
         "match_summary": _match_summary(ranked) if selected_skills else None,
     }
 
@@ -356,6 +386,7 @@ def _match_summary(jobs: list[dict]) -> dict:
 
 def _to_list_item(job: dict) -> dict:
     item = {key: value for key, value in job.items() if key != "fullDescription"}
+    item["sourceLabel"] = source_label(job.get("source"))
     description = item.get("description")
     if isinstance(description, str) and len(description) > CARD_DESCRIPTION_LIMIT:
         item["description"] = description[:CARD_DESCRIPTION_LIMIT].rstrip() + "\u2026"
