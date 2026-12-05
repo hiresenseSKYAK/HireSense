@@ -2,6 +2,8 @@
 
 # LIVE LINK: https://hiresense-9yub.onrender.com/
 
+# GITHUB: https://github.com/hiresenseSKYAK/HireSense
+
 # PROJECT: HireSense - Company Web Crawler and Job Openings Tracker
 
 # TEAM: SKYAK Solutions
