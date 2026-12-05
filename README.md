@@ -1,3 +1,7 @@
+# THERE IS NO SET UP NEEDED TO RUN THE APPLICATION. NAVIGATE TO THE LINK PROVIDED BELOW
+
+# LIVE LINK: https://hiresense-9yub.onrender.com/
+
 # PROJECT: HireSense - Company Web Crawler and Job Openings Tracker
 
 # TEAM: SKYAK Solutions
